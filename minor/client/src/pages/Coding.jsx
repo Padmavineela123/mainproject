@@ -97,6 +97,37 @@ function Coding() {
       }
     });
 
+  /* =====================================================
+     SOLVED CODE STORAGE (per user, per problem)
+  ===================================================== */
+
+  const getSolvedCodeKey = (title) => {
+    const storageKey = getSolvedProblemsStorageKey();
+    return storageKey ? `${storageKey}_code_${title}` : null;
+  };
+
+  const saveSolvedCode = (title, lang, solvedCode) => {
+    try {
+      const key = getSolvedCodeKey(title);
+      if (key) {
+        localStorage.setItem(key, JSON.stringify({ language: lang, code: solvedCode }));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const loadSolvedCode = (title) => {
+    try {
+      const key = getSolvedCodeKey(title);
+      if (!key) return null;
+      const stored = localStorage.getItem(key);
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  };
+
   const markProblemSolved = (problemTitle, solvedLang, solvedCode) => {
     if (!problemTitle) return;
     // Save the submitted code so it can be shown when reopening the problem
@@ -230,37 +261,6 @@ function Coding() {
 
     fetchCodingProblems();
   }, []);
-
-  /* =====================================================
-     SOLVED CODE STORAGE (per user, per problem)
-  ===================================================== */
-
-  const getSolvedCodeKey = (title) => {
-    const storageKey = getSolvedProblemsStorageKey();
-    return storageKey ? `${storageKey}_code_${title}` : null;
-  };
-
-  const saveSolvedCode = (title, lang, solvedCode) => {
-    try {
-      const key = getSolvedCodeKey(title);
-      if (key) {
-        localStorage.setItem(key, JSON.stringify({ language: lang, code: solvedCode }));
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  const loadSolvedCode = (title) => {
-    try {
-      const key = getSolvedCodeKey(title);
-      if (!key) return null;
-      const stored = localStorage.getItem(key);
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  };
 
   /* =====================================================
      SYNC SOLVED PROBLEMS FROM HISTORY
