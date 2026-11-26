@@ -132,6 +132,17 @@ const testResultSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: null,
     },
+
+    // Submitted coding solution
+    submittedCode: {
+      type: String,
+      default: "",
+    },
+
+    submittedLanguage: {
+      type: String,
+      default: "",
+    },
   },
 
   {

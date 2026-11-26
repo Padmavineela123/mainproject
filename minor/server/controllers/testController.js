@@ -322,6 +322,8 @@ export const saveTestResult = async (
       strengths,
       weaknesses,
       suggestions,
+      submittedCode,
+      submittedLanguage,
     } = req.body;
 
     // -------------------------------------
@@ -371,6 +373,12 @@ export const saveTestResult = async (
 
         suggestions:
           suggestions || [],
+
+        submittedCode:
+          submittedCode || "",
+
+        submittedLanguage:
+          submittedLanguage || "",
       });
 
     // -------------------------------------

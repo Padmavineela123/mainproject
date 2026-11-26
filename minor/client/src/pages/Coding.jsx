@@ -97,8 +97,12 @@ function Coding() {
       }
     });
 
-  const markProblemSolved = (problemTitle) => {
+  const markProblemSolved = (problemTitle, solvedLang, solvedCode) => {
     if (!problemTitle) return;
+    // Save the submitted code so it can be shown when reopening the problem
+    if (solvedCode && solvedLang) {
+      saveSolvedCode(problemTitle, solvedLang, solvedCode);
+    }
     setSolvedProblems((prev) => {
       if (prev.includes(problemTitle)) return prev;
       const updated = [...prev, problemTitle];
@@ -228,6 +232,37 @@ function Coding() {
   }, []);
 
   /* =====================================================
+     SOLVED CODE STORAGE (per user, per problem)
+  ===================================================== */
+
+  const getSolvedCodeKey = (title) => {
+    const storageKey = getSolvedProblemsStorageKey();
+    return storageKey ? `${storageKey}_code_${title}` : null;
+  };
+
+  const saveSolvedCode = (title, lang, solvedCode) => {
+    try {
+      const key = getSolvedCodeKey(title);
+      if (key) {
+        localStorage.setItem(key, JSON.stringify({ language: lang, code: solvedCode }));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const loadSolvedCode = (title) => {
+    try {
+      const key = getSolvedCodeKey(title);
+      if (!key) return null;
+      const stored = localStorage.getItem(key);
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /* =====================================================
      SYNC SOLVED PROBLEMS FROM HISTORY
   ===================================================== */
 
@@ -256,7 +291,16 @@ function Coding() {
           ) {
             // e.g. "Coding - Largest Element in Array" -> "Largest Element in Array"
             const title = (item.testName || "").replace(/^Coding\s*-\s*/i, "").trim();
-            if (title) solvedFromHistory.push(title);
+            if (title) {
+              solvedFromHistory.push(title);
+              // Save submitted code from history if available and not already cached
+              if (item.submittedCode && item.submittedLanguage) {
+                const key = getSolvedCodeKey(title);
+                if (key && !localStorage.getItem(key)) {
+                  saveSolvedCode(title, item.submittedLanguage, item.submittedCode);
+                }
+              }
+            }
           }
         });
 
@@ -394,12 +438,15 @@ function Coding() {
   const handleProblemSelect = (problem) => {
     setSelectedProblem(problem);
 
-    setLanguage("C");
-
-    setCode(
-      problem.starterCode?.C ||
-        ""
-    );
+    // If this problem was previously solved, load the submitted code
+    const savedSolution = loadSolvedCode(problem.title);
+    if (savedSolution) {
+      setLanguage(savedSolution.language || "C");
+      setCode(savedSolution.code || problem.starterCode?.[savedSolution.language || "C"] || "");
+    } else {
+      setLanguage("C");
+      setCode(problem.starterCode?.C || "");
+    }
 
     setTimeLeft(QUESTION_TIME);
 
@@ -517,7 +564,7 @@ function Coding() {
       setRunResult(data);
 
       if (data.success && data.passed > 0 && data.failed === 0) {
-        markProblemSolved(selectedProblem.title);
+        markProblemSolved(selectedProblem.title, language, code);
       }
 
       return data;
@@ -664,6 +711,10 @@ function Coding() {
                     "Review any failed test cases.",
                     "Continue solving timed placement coding problems.",
                   ],
+
+            submittedCode: code,
+
+            submittedLanguage: language,
           }),
         }
       );
@@ -718,7 +769,7 @@ function Coding() {
       );
 
       if (passed > 0 && passed === total) {
-        markProblemSolved(selectedProblem.title);
+        markProblemSolved(selectedProblem.title, language, code);
       }
 
       setSubmitted(true);
