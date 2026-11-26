@@ -40,6 +40,18 @@ const difficultyInfo = {
   Advanced: "Advanced algorithms, graphs, trees and optimization",
 };
 
+function getSolvedProblemsStorageKey() {
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    const identifier = user?.id || user?._id || user?.email;
+    return identifier
+      ? `solvedCodingProblems_${String(identifier).trim().toLowerCase()}`
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function Coding() {
   const navigate = useNavigate();
   const [difficulty, setDifficulty] =
@@ -75,12 +87,32 @@ function Coding() {
   const [solvedProblems, setSolvedProblems] =
     useState(() => {
       try {
-        const stored = localStorage.getItem("solvedCodingProblems");
+        localStorage.removeItem("solvedCodingProblems");
+        const storageKey = getSolvedProblemsStorageKey();
+        if (!storageKey) return [];
+        const stored = localStorage.getItem(storageKey);
         return stored ? JSON.parse(stored) : [];
       } catch {
         return [];
       }
     });
+
+  const markProblemSolved = (problemTitle) => {
+    if (!problemTitle) return;
+    setSolvedProblems((prev) => {
+      if (prev.includes(problemTitle)) return prev;
+      const updated = [...prev, problemTitle];
+      try {
+        const storageKey = getSolvedProblemsStorageKey();
+        if (storageKey) {
+          localStorage.setItem(storageKey, JSON.stringify(updated));
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return updated;
+    });
+  };
 
   const submitRef = useRef(null);
 
@@ -232,7 +264,10 @@ function Coding() {
           setSolvedProblems((prev) => {
             const combined = Array.from(new Set([...prev, ...solvedFromHistory]));
             try {
-              localStorage.setItem("solvedCodingProblems", JSON.stringify(combined));
+              const storageKey = getSolvedProblemsStorageKey();
+              if (storageKey) {
+                localStorage.setItem(storageKey, JSON.stringify(combined));
+              }
             } catch {
               // Ignore storage errors
             }
@@ -482,19 +517,7 @@ function Coding() {
       setRunResult(data);
 
       if (data.success && data.passed > 0 && data.failed === 0) {
-        setSolvedProblems((prev) => {
-          const problemKey = selectedProblem.title;
-          if (!prev.includes(problemKey)) {
-            const updated = [...prev, problemKey];
-            try {
-              localStorage.setItem("solvedCodingProblems", JSON.stringify(updated));
-            } catch {
-              // Ignore storage errors
-            }
-            return updated;
-          }
-          return prev;
-        });
+        markProblemSolved(selectedProblem.title);
       }
 
       return data;
@@ -695,19 +718,7 @@ function Coding() {
       );
 
       if (passed > 0 && passed === total) {
-        setSolvedProblems((prev) => {
-          const problemKey = selectedProblem.title;
-          if (!prev.includes(problemKey)) {
-            const updated = [...prev, problemKey];
-            try {
-              localStorage.setItem("solvedCodingProblems", JSON.stringify(updated));
-            } catch {
-              // Ignore storage errors
-            }
-            return updated;
-          }
-          return prev;
-        });
+        markProblemSolved(selectedProblem.title);
       }
 
       setSubmitted(true);
